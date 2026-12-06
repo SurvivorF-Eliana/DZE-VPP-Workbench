@@ -111,6 +111,21 @@ summary{cursor:pointer;color:var(--text);font-weight:650}
 .sceneMap.liveMapOverlay{position:absolute;inset:0;pointer-events:none;}
 .liveMapBadge{position:absolute;right:10px;top:10px;background:#050507e8;border:1px solid var(--line);border-radius:5px;padding:7px;font:8px/1.5 var(--mono);z-index:20;}
 #liveMapSelect{max-width:190px;} @media (max-width:760px){.sceneMap{width:100%;max-width:620px}}
+/* DZE Workbench UI refresh · visual layer only */
+:root{--bg:#080b10;--panel:#0d121a;--panel2:#111925;--line:#263442;--text:#e8f0f5;--muted:#8394a4;--accent:#c9f31d;--red:#ff5571;--orange:#ffb454;--blue:#63c7ff;--green:#26d9a0;--font:Inter,Segoe UI,system-ui,sans-serif;--mono:"JetBrains Mono","Cascadia Code",Consolas,monospace}
+body{background:radial-gradient(ellipse at 18% -12%,#183044 0,transparent 42%),linear-gradient(145deg,#080b10,#05070b 72%);font-size:13px;letter-spacing:.01em}
+.wrap{width:min(1680px,calc(100% - 32px));gap:14px;padding:22px 0}
+.panel{background:linear-gradient(145deg,rgba(16,24,34,.96),rgba(9,14,21,.97));border:1px solid #273746;border-radius:15px;box-shadow:0 18px 50px #0007,inset 0 1px #ffffff08;padding:16px}
+header{padding:4px 2px 10px}
+button,.btn{border:1px solid #344757;border-radius:9px;background:linear-gradient(180deg,#1a2835,#111b25);color:var(--text);transition:border-color .16s,background .16s,transform .16s,box-shadow .16s}
+button:hover,.btn:hover{border-color:#9abf1d;background:linear-gradient(180deg,#263b32,#17251f);box-shadow:0 0 0 3px #c9f31d13;transform:translateY(-1px)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background:#09121b!important;border:1px solid #304251!important;border-radius:8px!important;color:var(--text)!important;min-height:34px;padding:7px 10px}
+label,.muted,.hint,.subtle{color:var(--muted)}
+#sceneMap,.liveMap{border:1px solid #304453;border-radius:13px;box-shadow:inset 0 0 80px #02060a88}
+#liveMapStatus,#wbStatus,#terrainReadout{font-family:var(--mono);letter-spacing:.045em}
+table{border-collapse:separate;border-spacing:0}th{color:#adbdc9;background:#111c27}td,th{border-color:#273746}
+@media(max-width:800px){.wrap{width:calc(100% - 18px);padding:10px 0;gap:10px}.panel{padding:12px;border-radius:12px}header{align-items:flex-start}button,.btn{min-height:38px}}
 </style>
 
 <style>
@@ -2089,6 +2104,9 @@ function renderRepairSummary(report){
 // ============================================================================
 const LIVE_MAP_REPO="https://api.github.com/repos/Ninjin89/dayzmapsxyz";
 const LIVE_MAP_RELEASES={png:"allmappngs",xyz:"allmaps"};
+// Nasdara terrain map source; terrain square is 16,384 metres.
+const NASDARA_MAP_ASSET="https://maps.dzhosts.com/nasdara_4032.png";
+const NASDARA_WORLD_SIZE=16384;
 const liveMapCache={png:null,xyz:null,selected:null,terrain:null};
 function liveMapKey(s){
   return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
@@ -2241,11 +2259,24 @@ async function liveGroundY(mapName,x,z,radius=120){
   return {y:Number.isFinite(y)?y:med,count:near.length,source:t.source,spread:ys.at(-1)-ys[0],encoding:t.encoding,width:t.width,height:t.height};
 }
 
-const LIVE_WORLD_SIZES={chernarusplus:15360,chernarusplusgloom:15360,banov:15360,namalsk:12800,enoch:12800,enochgloom:12800,livonia:12800,takistanplus:12800,esseker:12800,iztek:8192,alteria:8192,hashima:5120,swansisland:2048,valning:10240,barrington:10240,vela:10240,chiemsee:10240,bearisland:10240,anastara:10240,greenCounty:10240,northTakistan:12288,bitterroot:12288,deerisle:16384,rostow:14336,pripyat:20480,yiprit:20480,melkart:20480,thezone:20480,capare:20480,nhchernobyl:20480,vis_island:20480,fogfall:20480,nukezzone:15360,lux:15360,sakhal:15360,arsteinen:15360,raman:32768}
+const LIVE_WORLD_SIZES={nasdara:16384,chernarusplus:15360,chernarusplusgloom:15360,banov:15360,namalsk:12800,enoch:12800,enochgloom:12800,livonia:12800,takistanplus:12800,esseker:12800,iztek:8192,alteria:8192,hashima:5120,swansisland:2048,valning:10240,barrington:10240,vela:10240,chiemsee:10240,bearisland:10240,anastara:10240,greenCounty:10240,northTakistan:12288,bitterroot:12288,deerisle:16384,rostow:14336,pripyat:20480,yiprit:20480,melkart:20480,thezone:20480,capare:20480,nhchernobyl:20480,vis_island:20480,fogfall:20480,nukezzone:15360,lux:15360,sakhal:15360,arsteinen:15360,raman:32768}
 function liveWorldSize(name){const k=liveMapKey(name);for(const [n,s] of Object.entries(LIVE_WORLD_SIZES))if(liveMapKey(n)===k)return s;return 15360}
 async function renderLiveMap(f){
   const el=$("sceneMap"), status=$("liveMapStatus"); if(!el)return;
   const chosen=$("liveMapSelect")?.value; const mapName=chosen||f.mapName||'ChernarusPlus';
+  if(liveMapKey(mapName)==='nasdara'){
+    try{
+      status.textContent='LIVE MAP · loading Nasdara terrain…';
+      el.classList.add('liveMap');el.style.backgroundImage='url("'+NASDARA_MAP_ASSET+'")';el.innerHTML='';
+      const size=NASDARA_WORLD_SIZE, all=(f.objects||[]).filter(o=>Array.isArray(o.position)&&o.position.length>=3);
+      for(const o of all){const x=Number(o.position[0]),z=Number(o.position[2]);if(!Number.isFinite(x)||!Number.isFinite(z))continue;
+        const p=document.createElement('div');p.className='mapPoint'+(isLikelyItem(o)?' item':'');p.style.left=(x/size*100)+'%';p.style.top=(100-z/size*100)+'%';p.title=`#${o.index} · ${o.classname||o.displayName||'UNKNOWN'}\n${o.position.map(fmt).join(' / ')}`;p.onclick=()=>focusObjectIndexes([o.index]);el.appendChild(p);}
+      const b=document.createElement('div');b.className='liveMapBadge';b.innerHTML='<b>NASDARA</b><br>16,384m WORLD · TERRAIN SOURCE<br>'+all.length+' OBJECTS';el.appendChild(b);
+      $("mapInfo").textContent=`${all.length} plotted · 16,384m × 16,384m · nasdara_4032.png`;
+      status.textContent=`LIVE MAP · NASDARA TERRAIN · ${all.length} objects`;
+    }catch(e){status.textContent='LIVE MAP · NASDARA ERROR · '+e.message;el.classList.remove('liveMap');renderSceneMap(f)}
+    return;
+  }
   const asset=pickAsset(liveMapCache.png,mapName,'png');
   if(!asset){el.classList.remove('liveMap');status.textContent=`LIVE MAP · no PNG match for ${mapName}`;renderSceneMap(f);return}
   try{
@@ -2291,8 +2322,10 @@ const objs=()=>activeFile()?.objects||[];
 let baseMapImage=null,baseMapName='',baseMapAsset=null,mapLoadToken=0;
 const mapAliases={chernarus:'chernarusplus',livonia:'enoch',frostline:'sakhal'};
 function currentMapName(){const chosen=$('wbMapSelect')?.value;return chosen||activeFile()?.mapName||'chernarusplus'}
-function syncMapSelector(){const sel=$('wbMapSelect'),legacy=$('liveMapSelect');if(!sel)return;const assets=liveMapCache?.png||[];const names=new Map();for(const a of assets){let n=String(a.name||'');if(!/\.png$/i.test(n))continue;let base=n.replace(/\.png$/i,'').replace(/[_\- ]?map$/i,'');if(base)names.set(liveMapKey(base),base)}const current=sel.value;sel.innerHTML='';const fallback=['chernarusplus','enoch','sakhal','namalsk','deerisle'];for(const n of fallback)if(!names.has(liveMapKey(n)))names.set(liveMapKey(n),n);[...names.values()].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase();sel.appendChild(o)});const want=current||activeFile()?.mapName||'chernarusplus';const normalized=mapAliases[liveMapKey(want)]||liveMapKey(want);const match=[...sel.options].find(o=>liveMapKey(o.value)===normalized);if(match)sel.value=match.value;else sel.value=sel.options[0]?.value||''}
-function loadBaseMap(){const mapName=currentMapName(),token=++mapLoadToken;const assets=liveMapCache?.png||[];if(!assets.length){$('terrainReadout').textContent='MAP · WAITING FOR GITHUB';draw();return}const alias=mapAliases[liveMapKey(mapName)]||mapName;let asset=pickAsset(assets,alias,'png');if(!asset){const key=liveMapKey(alias);asset=assets.find(a=>liveMapKey(a.name).includes(key)&&/\.png$/i.test(a.name))||null}if(!asset){baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP · NO MATCH: '+mapName;draw();return}const img=new Image();img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset=asset;$('terrainReadout').textContent='MAP · '+asset.name+' · FULL COLOR';draw()};img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP LOAD ERROR · '+asset.name;draw()};img.src=asset.browser_download_url;$('terrainReadout').textContent='MAP · LOADING '+asset.name}
+function syncMapSelector(){const sel=$('wbMapSelect'),legacy=$('liveMapSelect');if(!sel)return;const assets=liveMapCache?.png||[];const names=new Map();for(const a of assets){let n=String(a.name||'');if(!/\.png$/i.test(n))continue;let base=n.replace(/\.png$/i,'').replace(/[_\- ]?map$/i,'');if(base)names.set(liveMapKey(base),base)}const current=sel.value;sel.innerHTML='';const fallback=['chernarusplus','enoch','sakhal','nasdara','namalsk','deerisle'];for(const n of fallback)if(!names.has(liveMapKey(n)))names.set(liveMapKey(n),n);[...names.values()].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase();sel.appendChild(o)});const want=current||activeFile()?.mapName||'chernarusplus';const normalized=mapAliases[liveMapKey(want)]||liveMapKey(want);const match=[...sel.options].find(o=>liveMapKey(o.value)===normalized);if(match)sel.value=match.value;else sel.value=sel.options[0]?.value||''}
+function loadBaseMap(){const mapName=currentMapName(),token=++mapLoadToken;
+if(liveMapKey(mapName)==='nasdara'){const img=new Image();img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset={name:'nasdara_4032.png',browser_download_url:NASDARA_MAP_ASSET};$('terrainReadout').textContent='MAP · NASDARA · 16,384m · TERRAIN';draw()};img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP ERROR · NASDARA TERRAIN SOURCE UNAVAILABLE';draw()};img.src=NASDARA_MAP_ASSET;$('terrainReadout').textContent='MAP · LOADING NASDARA TERRAIN';return;}
+const assets=liveMapCache?.png||[];if(!assets.length){$('terrainReadout').textContent='MAP · WAITING FOR GITHUB';draw();return}const alias=mapAliases[liveMapKey(mapName)]||mapName;let asset=pickAsset(assets,alias,'png');if(!asset){const key=liveMapKey(alias);asset=assets.find(a=>liveMapKey(a.name).includes(key)&&/\.png$/i.test(a.name))||null}if(!asset){baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP · NO MATCH: '+mapName;draw();return}const img=new Image();img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset=asset;$('terrainReadout').textContent='MAP · '+asset.name+' · FULL COLOR';draw()};img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP LOAD ERROR · '+asset.name;draw()};img.src=asset.browser_download_url;$('terrainReadout').textContent='MAP · LOADING '+asset.name}
 
 const pos=o=>Array.isArray(o.position)?o.position:[0,0,0];
 const safeNum=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
