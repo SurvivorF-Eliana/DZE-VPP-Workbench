@@ -2269,42 +2269,57 @@ async function liveGroundY(mapName,x,z,radius=120){
 }
 
 const LIVE_WORLD_SIZES={nasdara:16384,chernarusplus:15360,chernarusplusgloom:15360,banov:15360,namalsk:12800,enoch:12800,enochgloom:12800,livonia:12800,takistanplus:12800,esseker:12800,iztek:8192,alteria:8192,hashima:5120,swansisland:2048,valning:10240,barrington:10240,vela:10240,chiemsee:10240,bearisland:10240,anastara:10240,greenCounty:10240,northTakistan:12288,bitterroot:12288,deerisle:16384,rostow:14336,pripyat:20480,yiprit:20480,melkart:20480,thezone:20480,capare:20480,nhchernobyl:20480,vis_island:20480,fogfall:20480,nukezzone:15360,lux:15360,sakhal:15360,arsteinen:15360,raman:32768}
-function liveWorldSize(name){const def=mapDefinition(name);if(def?.worldSize)return def.worldSize;const k=liveMapKey(name);for(const [n,s] of Object.entries(LIVE_WORLD_SIZES))if(liveMapKey(n)===k)return s;return 15360}
+function liveWorldSize(name){const k=liveMapKey(name);for(const [n,s] of Object.entries(LIVE_WORLD_SIZES))if(liveMapKey(n)===k)return s;return 15360}
 async function renderLiveMap(f){
- const el=$("sceneMap"),status=$("liveMapStatus");if(!el)return;
- const mapName=$("liveMapSelect")?.value||f.mapName||'ChernarusPlus',definition=mapDefinition(mapName);
- const asset=definition?.asset?{name:definition.assetName,browser_download_url:definition.asset}:pickAsset(liveMapCache.png,mapName,'png');
- if(!asset){el.classList.remove('liveMap');el.style.backgroundImage='';status.textContent=`LIVE MAP · no PNG asset for ${mapName}`;renderSceneMap(f);return}
- try{
-  status.textContent=`LIVE MAP · loading ${asset.name}…`;
-  const image=new Image();image.crossOrigin='anonymous';
-  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Image load failed'));image.src=asset.browser_download_url});
-  if(!el.isConnected)return;
-  const size=liveWorldSize(mapName),all=(f.objects||[]).filter(o=>Array.isArray(o.position)&&o.position.length>=3);
-  el.classList.add('liveMap');el.style.backgroundImage=`url("${asset.browser_download_url}")`;el.replaceChildren();
-  for(const o of all){const x=Number(o.position[0]),z=Number(o.position[2]);if(!Number.isFinite(x)||!Number.isFinite(z))continue;const point=document.createElement('div');point.className='mapPoint'+(isLikelyItem(o)?' item':'');point.style.left=(x/size*100)+'%';point.style.top=(100-z/size*100)+'%';point.title=`#${o.index} · ${o.classname||o.displayName||'UNKNOWN'}\\n${o.position.map(fmt).join(' / ')}`;point.onclick=()=>focusObjectIndexes([o.index]);el.appendChild(point)}
-  const badge=document.createElement('div');badge.className='liveMapBadge';badge.textContent=`${definition?.label||mapName} · ${size.toLocaleString()}m WORLD · ${all.length} OBJECTS`;el.appendChild(badge);
-  $("mapInfo").textContent=`${all.length} plotted · ${size.toLocaleString()}m × ${size.toLocaleString()}m · ${asset.name}`;
-  status.textContent=`LIVE MAP · ${definition?.label||mapName} · ${image.naturalWidth}×${image.naturalHeight} · ${all.length} objects`;
- }catch(e){el.classList.remove('liveMap');el.style.backgroundImage='';status.textContent=`LIVE MAP · ERROR · ${e.message}`;renderSceneMap(f)}
-}
-  return;
+  const el=$("sceneMap"), status=$("liveMapStatus"); if(!el)return;
+  const chosen=$("liveMapSelect")?.value; const mapName=chosen||f.mapName||'ChernarusPlus';
+  if(liveMapKey(mapName)==='nasdara'){
+    try{
+      status.textContent='LIVE MAP · loading Nasdara terrain…';
+      el.classList.add('liveMap');el.style.backgroundImage='url("'+NASDARA_MAP_ASSET+'")';el.innerHTML='';
+      const size=NASDARA_WORLD_SIZE, all=(f.objects||[]).filter(o=>Array.isArray(o.position)&&o.position.length>=3);
+      for(const o of all){const x=Number(o.position[0]),z=Number(o.position[2]);if(!Number.isFinite(x)||!Number.isFinite(z))continue;
+        const p=document.createElement('div');p.className='mapPoint'+(isLikelyItem(o)?' item':'');p.style.left=(x/size*100)+'%';p.style.top=(100-z/size*100)+'%';p.title=`#${o.index} · ${o.classname||o.displayName||'UNKNOWN'}\n${o.position.map(fmt).join(' / ')}`;p.onclick=()=>focusObjectIndexes([o.index]);el.appendChild(p);}
+      const b=document.createElement('div');b.className='liveMapBadge';b.innerHTML='<b>NASDARA</b><br>16,384m WORLD · TERRAIN SOURCE<br>'+all.length+' OBJECTS';el.appendChild(b);
+      $("mapInfo").textContent=`${all.length} plotted · 16,384m × 16,384m · nasdara_4032.png`;
+      status.textContent=`LIVE MAP · NASDARA TERRAIN · ${all.length} objects`;
+    }catch(e){status.textContent='LIVE MAP · NASDARA ERROR · '+e.message;el.classList.remove('liveMap');renderSceneMap(f)}
+    return;
+  }
+  const asset=pickAsset(liveMapCache.png,mapName,'png');
+  if(!asset){el.classList.remove('liveMap');status.textContent=`LIVE MAP · no PNG match for ${mapName}`;renderSceneMap(f);return}
+  try{
+    status.textContent=`LIVE MAP · loading ${asset.name}…`;
+    el.classList.add('liveMap');
+    el.style.backgroundImage=`url("${asset.browser_download_url}")`;
+    const size=liveWorldSize(mapName), all=(f.objects||[]).filter(o=>Array.isArray(o.position)&&o.position.length>=3);
+    el.innerHTML='';
+    for(const o of all){
+      const x=Number(o.position[0]),z=Number(o.position[2]);
+      if(!Number.isFinite(x)||!Number.isFinite(z))continue;
+      const p=document.createElement('div');p.className='mapPoint'+(isLikelyItem(o)?' item':'');p.style.left=(x/size*100)+'%';p.style.top=(100-z/size*100)+'%';p.title=`#${o.index} · ${o.classname||o.displayName||'UNKNOWN'}\n${o.position.map(fmt).join(' / ')}`;p.onclick=()=>focusObjectIndexes([o.index]);el.appendChild(p);
+    }
+    const b=document.createElement('div');b.className='liveMapBadge';b.innerHTML=`<b>${esc(mapName)}</b><br>${size.toLocaleString()}m WORLD · LIVE GITHUB<br>${all.length} OBJECTS` ;el.appendChild(b);
+    $("mapInfo").textContent=`${all.length} plotted · ${size.toLocaleString()}m × ${size.toLocaleString()}m · ${asset.name}`;
+    status.textContent=`LIVE MAP · ${asset.name} · ${all.length} objects`;
+  }catch(e){status.textContent=`LIVE MAP · ERROR · ${e.message}`;el.classList.remove('liveMap');renderSceneMap(f)}
 }
 $("loadLiveMap")?.addEventListener('click',()=>{if(active>=0&&files[active])renderLiveMap(files[active])});
 $("inspectXYZ")?.addEventListener("click",async()=>{
   const mapName=$("liveMapSelect")?.value||(active>=0?files[active]?.mapName:null)||"ChernarusPlus";
   const status=$("liveMapStatus");status.textContent=`XYZ FORENSICS · fetching ${mapName}…`;
-  try{const t=await loadLiveTerrain(mapName);status.textContent=`XYZ · ${t.source} · ${t.encoding||"text xyz"} · ${t.width||"?"}×${t.height||"?"} · ${t.count||t.points?.length||0} samples`;}
-  catch(e){status.textContent=`XYZ FORENSICS · ERROR · ${e.message}`;}
+  try{
+    const t=await loadLiveTerrain(mapName);
+    status.textContent=`XYZ FORENSICS · ${t.source} · ${t.encoding||"text xyz"} · ${t.width||"?"}×${t.height||"?"} · ${t.count||t.points?.length||0} samples · header ${t.header?"validated 8-byte dimensions":"not confirmed"}`;
+  }catch(e){status.textContent=`XYZ FORENSICS · ERROR · ${e.message}`;}
 });
 $("liveMapSelect")?.addEventListener('change',()=>{if(active>=0&&files[active])renderLiveMap(files[active])});
+// Replace map rendering hooks so LIVE MAP stays active after filter/fit actions.
 const __oldRenderSceneMap=renderSceneMap;
-renderSceneMap=function(f){if($("liveMapSelect")?.value||liveMapCache.png||liveMapKey(f?.mapName)==='nasdara')return renderLiveMap(f);return __oldRenderSceneMap(f)};
+renderSceneMap=function(f){ if($("liveMapSelect")?.value || liveMapCache.png) return renderLiveMap(f); return __oldRenderSceneMap(f); };
 $("mapFilter")?.addEventListener('change',()=>{if(active>=0&&files[active])renderSceneMap(files[active])});
 $("fitMap")?.addEventListener('click',()=>{if(active>=0&&files[active])renderSceneMap(files[active])});
 loadLiveMapManifest();
-loadLiveMapManifest();
-
 </script>
 
 <script>
