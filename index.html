@@ -2143,7 +2143,8 @@ async function loadLiveMapManifest(){
       const base=n.replace(/\.(png|xyz|zip|7z|rar)$/i,'').replace(/[_\- ]?map$/i,'');
       if(base)names.set(liveMapKey(base),base);
     }
-    names.set('nasdara','nasdara');\n    const current=sel.value;
+    names.set('nasdara','nasdara');
+    const current=sel.value;
     sel.innerHTML='<option value="">AUTO · FROM DZE</option>';
     [...names.entries()].sort((a,b)=>a[1].localeCompare(b[1])).forEach(([k,n])=>{
       const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);
