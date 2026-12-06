@@ -124,10 +124,6 @@ The current release focuses on consolidating placement inspection, conversion an
 
 Parser coverage, format validation and compatibility testing remain ongoing.
 
-## License
-
-Add your chosen license before distributing or accepting contributions. Do not assume third-party logos, map assets or external resources are covered by the project's license.
-
 ---
 
 **DZE//VPP Workbench**  
