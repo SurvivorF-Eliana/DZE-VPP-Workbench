@@ -2106,7 +2106,7 @@ const LIVE_MAP_REPO="https://api.github.com/repos/Ninjin89/dayzmapsxyz";
 const LIVE_MAP_RELEASES={png:"allmappngs",xyz:"allmaps"};
 // Map metadata is shared by the live DOM map and the spatial canvas.
 const MAP_DEFINITIONS={
-  nasdara:{label:"NASDARA",worldSize:16384,asset:"https://maps.dzhosts.com/20261020/nasdara_2048.png",assetName:"nasdara_2048.png"},
+  nasdara:{label:"NASDARA",worldSize:16384,asset:"https://maps.dzhosts.com/20261020/nasdara_2048.png",assetName:"nasdara_2048.png",source:"DayZ Tools"},
   chernarusplus:{label:"CHERNARUS PLUS",worldSize:15360},
   enoch:{label:"LIVONIA",worldSize:12800},
   sakhal:{label:"SAKHAL",worldSize:15360},
@@ -2143,13 +2143,13 @@ async function loadLiveMapManifest(){
       const base=n.replace(/\.(png|xyz|zip|7z|rar)$/i,'').replace(/[_\- ]?map$/i,'');
       if(base)names.set(liveMapKey(base),base);
     }
-    const current=sel.value;
+    names.set('nasdara','nasdara');\n    const current=sel.value;
     sel.innerHTML='<option value="">AUTO · FROM DZE</option>';
     [...names.entries()].sort((a,b)=>a[1].localeCompare(b[1])).forEach(([k,n])=>{
       const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);
     });
     if(current)sel.value=current;
-    status.textContent=`LIVE MAP SOURCE: GITHUB · ${liveMapCache.png.length} PNG assets · ${liveMapCache.xyz.length} XYZ assets · READY`;
+    status.textContent=`LIVE MAP SOURCE: GITHUB · ${liveMapCache.png.length} PNG assets · ${liveMapCache.xyz.length} XYZ assets · NASDARA READY`;
     window.dispatchEvent(new CustomEvent('dayz-map-assets-ready',{detail:{png:liveMapCache.png.length,xyz:liveMapCache.xyz.length}}));
     if(active>=0 && files[active]) renderLiveMap(files[active]);
   }catch(e){status.textContent=`LIVE MAP SOURCE: ERROR · ${e.message}`;console.warn(e)}
@@ -2274,40 +2274,22 @@ async function renderLiveMap(f){
   const el=$("sceneMap"), status=$("liveMapStatus"); if(!el)return;
   const chosen=$("liveMapSelect")?.value; const mapName=chosen||f.mapName||'ChernarusPlus';
   const definition=mapDefinition(mapName);
-  if(definition?.asset){
-    const size=definition.worldSize,all=(f.objects||[]).filter(o=>Array.isArray(o.position)&&o.position.length>=3);
-    try{
-      status.textContent=`LIVE MAP · loading ${definition.label} terrain…`;
-      const image=new Image();image.crossOrigin="anonymous";
-      await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("Terrain image could not be loaded"));image.src=definition.asset;});
-      if(!el.isConnected)return;
-      el.classList.add('liveMap');el.style.backgroundImage=`url("${definition.asset}")`;el.replaceChildren();
-      for(const o of all){const x=Number(o.position[0]),z=Number(o.position[2]);if(!Number.isFinite(x)||!Number.isFinite(z))continue;
-        const p=document.createElement('div');p.className='mapPoint'+(isLikelyItem(o)?' item':'');p.style.left=(x/size*100)+'%';p.style.top=(100-z/size*100)+'%';p.title=`#${o.index} · ${o.classname||o.displayName||'UNKNOWN'}\\n${o.position.map(fmt).join(' / ')}`;p.onclick=()=>focusObjectIndexes([o.index]);el.appendChild(p);}
-      const b=document.createElement('div');b.className='liveMapBadge';b.textContent=`${definition.label} · ${size.toLocaleString()}m WORLD · ${all.length} OBJECTS`;el.appendChild(b);
-      $("mapInfo").textContent=`${all.length} plotted · ${size.toLocaleString()}m × ${size.toLocaleString()}m · ${definition.assetName}`;
-      status.textContent=`LIVE MAP · ${definition.label} TERRAIN · ${all.length} objects`;
-    }catch(e){el.classList.remove('liveMap');el.style.backgroundImage='';status.textContent=`LIVE MAP · ${definition.label} ERROR · ${e.message}`;renderSceneMap(f)}
-    return;
-  }
-  const asset=pickAsset(liveMapCache.png,mapName,'png');
-  if(!asset){el.classList.remove('liveMap');status.textContent=`LIVE MAP · no PNG match for ${mapName}`;renderSceneMap(f);return}
+  const asset=definition?.asset?{name:definition.assetName,browser_download_url:definition.asset}:pickAsset(liveMapCache.png,mapName,'png');
+  if(!asset){el.classList.remove('liveMap');el.style.backgroundImage='';status.textContent=`LIVE MAP · no PNG asset for ${mapName}`;renderSceneMap(f);return}
   try{
     status.textContent=`LIVE MAP · loading ${asset.name}…`;
-    el.classList.add('liveMap');
-    el.style.backgroundImage=`url("${asset.browser_download_url}")`;
-    const size=liveWorldSize(mapName), all=(f.objects||[]).filter(o=>Array.isArray(o.position)&&o.position.length>=3);
-    el.innerHTML='';
-    for(const o of all){
-      const x=Number(o.position[0]),z=Number(o.position[2]);
-      if(!Number.isFinite(x)||!Number.isFinite(z))continue;
-      const p=document.createElement('div');p.className='mapPoint'+(isLikelyItem(o)?' item':'');p.style.left=(x/size*100)+'%';p.style.top=(100-z/size*100)+'%';p.title=`#${o.index} · ${o.classname||o.displayName||'UNKNOWN'}\n${o.position.map(fmt).join(' / ')}`;p.onclick=()=>focusObjectIndexes([o.index]);el.appendChild(p);
-    }
-    const b=document.createElement('div');b.className='liveMapBadge';b.innerHTML=`<b>${esc(mapName)}</b><br>${size.toLocaleString()}m WORLD · LIVE GITHUB<br>${all.length} OBJECTS` ;el.appendChild(b);
+    const image=new Image();image.crossOrigin='anonymous';
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Image load failed'));image.src=asset.browser_download_url});
+    if(!el.isConnected)return;
+    const size=liveWorldSize(mapName),all=(f.objects||[]).filter(o=>Array.isArray(o.position)&&o.position.length>=3);
+    el.classList.add('liveMap');el.style.backgroundImage=`url("${asset.browser_download_url}")`;el.replaceChildren();
+    for(const o of all){const x=Number(o.position[0]),z=Number(o.position[2]);if(!Number.isFinite(x)||!Number.isFinite(z))continue;const p=document.createElement('div');p.className='mapPoint'+(isLikelyItem(o)?' item':'');p.style.left=(x/size*100)+'%';p.style.top=(100-z/size*100)+'%';p.title=`#${o.index} · ${o.classname||o.displayName||'UNKNOWN'}\\n${o.position.map(fmt).join(' / ')}`;p.onclick=()=>focusObjectIndexes([o.index]);el.appendChild(p)}
+    const badge=document.createElement('div');badge.className='liveMapBadge';badge.textContent=`${definition?.label||mapName} · ${size.toLocaleString()}m WORLD · ${all.length} OBJECTS`;el.appendChild(badge);
     $("mapInfo").textContent=`${all.length} plotted · ${size.toLocaleString()}m × ${size.toLocaleString()}m · ${asset.name}`;
-    status.textContent=`LIVE MAP · ${asset.name} · ${all.length} objects`;
-  }catch(e){status.textContent=`LIVE MAP · ERROR · ${e.message}`;el.classList.remove('liveMap');renderSceneMap(f)}
-}
+    status.textContent=`LIVE MAP · ${definition?.label||mapName} · ${image.naturalWidth}×${image.naturalHeight} · ${all.length} objects`;
+  }catch(e){el.classList.remove('liveMap');el.style.backgroundImage='';status.textContent=`LIVE MAP · ERROR · ${e.message}`;renderSceneMap(f)}
+  return;
+
 $("loadLiveMap")?.addEventListener('click',()=>{if(active>=0&&files[active])renderLiveMap(files[active])});
 $("inspectXYZ")?.addEventListener("click",async()=>{
   const mapName=$("liveMapSelect")?.value||(active>=0?files[active]?.mapName:null)||"ChernarusPlus";
@@ -2335,10 +2317,16 @@ const objs=()=>activeFile()?.objects||[];
 let baseMapImage=null,baseMapName='',baseMapAsset=null,mapLoadToken=0;
 const mapAliases={chernarus:'chernarusplus',livonia:'enoch',frostline:'sakhal'};
 function currentMapName(){const chosen=$('wbMapSelect')?.value;return chosen||activeFile()?.mapName||'chernarusplus'}
-function syncMapSelector(){const sel=$('wbMapSelect');if(!sel)return;const assets=liveMapCache?.png||[],names=new Map();for(const a of assets){let n=String(a.name||'');if(!/\.png$/i.test(n))continue;let base=n.replace(/\.png$/i,'').replace(/[_\- ]?map$/i,'');if(base)names.set(liveMapKey(base),base)}for(const [key,def] of Object.entries(MAP_DEFINITIONS))if(def.asset)names.set(key,key);const current=sel.value;sel.replaceChildren();[...names.values()].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const def=mapDefinition(n),o=document.createElement('option');o.value=n;o.textContent=def?.label||n.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase();sel.appendChild(o)});const want=current||activeFile()?.mapName||'chernarusplus',normalized=mapAliases[liveMapKey(want)]||liveMapKey(want),match=[...sel.options].find(o=>liveMapKey(o.value)===normalized);if(match)sel.value=match.value;else sel.value=sel.options[0]?.value||''}
-function loadBaseMap(){const mapName=currentMapName(),token=++mapLoadToken,definition=mapDefinition(mapName);
-if(definition?.asset){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset={name:definition.assetName,browser_download_url:definition.asset};$('terrainReadout').textContent=`MAP · ${definition.label} · ${definition.worldSize.toLocaleString()}m · TERRAIN`;draw()};img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent=`MAP ERROR · ${definition.label} TERRAIN SOURCE UNAVAILABLE`;draw()};img.src=definition.asset;$('terrainReadout').textContent=`MAP · LOADING ${definition.label} TERRAIN`;return;}
-const assets=liveMapCache?.png||[];if(!assets.length){$('terrainReadout').textContent='MAP · WAITING FOR GITHUB';draw();return}const alias=mapAliases[liveMapKey(mapName)]||mapName;let asset=pickAsset(assets,alias,'png');if(!asset){const key=liveMapKey(alias);asset=assets.find(a=>liveMapKey(a.name).includes(key)&&/\.png$/i.test(a.name))||null}if(!asset){baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP · NO MATCH: '+mapName;draw();return}const img=new Image();img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset=asset;$('terrainReadout').textContent='MAP · '+asset.name+' · FULL COLOR';draw()};img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP LOAD ERROR · '+asset.name;draw()};img.src=asset.browser_download_url;$('terrainReadout').textContent='MAP · LOADING '+asset.name}
+function syncMapSelector(){const sel=$('wbMapSelect');if(!sel)return;const assets=liveMapCache?.png||[],names=new Map();for(const a of assets){let n=String(a.name||'');if(!/\.png$/i.test(n))continue;let base=n.replace(/\.png$/i,'').replace(/[_\- ]?map$/i,'');if(base)names.set(liveMapKey(base),base)}for(const [key,def] of Object.entries(MAP_DEFINITIONS))if(def.asset)names.set(key,key);const current=sel.value;sel.replaceChildren();[...names.values()].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const def=mapDefinition(n),o=document.createElement('option');o.value=n;o.textContent=def?.label||n.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase();sel.appendChild(o)});names.set('nasdara','nasdara');const want=current||activeFile()?.mapName||'chernarusplus',normalized=mapAliases[liveMapKey(want)]||liveMapKey(want),match=[...sel.options].find(o=>liveMapKey(o.value)===normalized);if(match)sel.value=match.value;else sel.value=sel.options[0]?.value||''}
+function loadBaseMap(){
+ const mapName=currentMapName(),token=++mapLoadToken,definition=mapDefinition(mapName);
+ const asset=definition?.asset?{name:definition.assetName,browser_download_url:definition.asset}:pickAsset(liveMapCache?.png,mapName,'png');
+ if(!asset){baseMapImage=null;baseMapAsset=null;baseMapName='';$('terrainReadout').textContent='MAP · NO IMAGE SOURCE: '+mapName;draw();return}
+ const img=new Image();img.crossOrigin='anonymous';
+ img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset=asset;$('terrainReadout').textContent=`MAP · ${definition?.label||mapName} · ${img.naturalWidth}×${img.naturalHeight} · ${liveWorldSize(mapName).toLocaleString()}m WORLD`;draw()};
+ img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;baseMapName='';$('terrainReadout').textContent=`MAP ERROR · ${asset.name} UNAVAILABLE`;draw()};
+ $('terrainReadout').textContent='MAP · LOADING '+asset.name;img.src=asset.browser_download_url;
+}
 
 const pos=o=>Array.isArray(o.position)?o.position:[0,0,0];
 const safeNum=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
@@ -2347,7 +2335,7 @@ function size(){const r=canvas.getBoundingClientRect(),d=devicePixelRatio||1;if(
 function worldToScreen(x,z){const {w,h}=size();return{x:w/2+(x-pan.x)*zoom,y:h/2-(z-pan.z)*zoom}}
 function screenToWorld(x,y){const {w,h}=size();return{x:(x-w/2)/zoom+pan.x,z:(h/2-y)/zoom+pan.z}}
 function fit(){let a=objs().filter(o=>pos(o).length>=3&&pos(o).every(v=>Number.isFinite(Number(v))));let {w,h}=size();if(!a.length){let world=liveWorldSize(currentMapName());pan={x:world/2,z:world/2};zoom=Math.min(w,h)/world*.92;draw();return}let xs=a.map(o=>+pos(o)[0]),zs=a.map(o=>+pos(o)[2]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);pan={x:(minX+maxX)/2,z:(minZ+maxZ)/2};zoom=Math.max(.002,Math.min(3,Math.min(w/Math.max(100,maxX-minX+500),h/Math.max(100,maxZ-minZ+500))));draw()}
-function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const {w,h}=size();ctx.clearRect(0,0,w,h);let layer=$('wbLayer').value;ctx.fillStyle=layer==='sat'?'#101820':layer==='grid'?'#0a1118':'#09131a';ctx.fillRect(0,0,w,h);
+function draw(){const t=$('wbMapTitle');if(t)t.textContent=(mapDefinition(currentMapName())?.label||currentMapName()).toUpperCase();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const {w,h}=size();ctx.clearRect(0,0,w,h);let layer=$('wbLayer').value;ctx.fillStyle=layer==='sat'?'#101820':layer==='grid'?'#0a1118':'#09131a';ctx.fillRect(0,0,w,h);
 // Render the actual PNG map assets from Ninjin89/dayzmapsxyz in world coordinates.
 if(baseMapImage){const world=liveWorldSize(baseMapName||currentMapName()),tl=worldToScreen(0,world),br=worldToScreen(world,0);ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.filter=layer==='sat'?'brightness(1.08) contrast(1.18) saturate(.78)':layer==='grid'?'brightness(1.42) contrast(1.12) saturate(1.16)':'brightness(1.52) contrast(1.10) saturate(1.20)';ctx.imageSmoothingEnabled=true;ctx.drawImage(baseMapImage,tl.x,tl.y,br.x-tl.x,br.y-tl.y);ctx.filter='none';ctx.restore()}
 // Render actual XYZ/ASC height samples as a lightweight terrain raster.
@@ -2366,7 +2354,10 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();let r=canvas.getBoundingC
 canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,w=screenToWorld(x,y),nearest=-1,dist=14;objs().forEach((o,i)=>{let p=worldToScreen(safeNum(pos(o)[0]),safeNum(pos(o)[2])),d=Math.hypot(p.x-x,p.y-y);if(d<dist){dist=d;nearest=i}});if(nearest>=0){select(nearest);drag={type:'object',id:nearest}}else drag={type:'pan',x:e.clientX,y:e.clientY,px:pan.x,pz:pan.z};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,w=screenToWorld(x,y);$('cursorCoords').textContent='X '+w.x.toFixed(2)+' · Z '+w.z.toFixed(2);if(!drag)return;if(drag.type==='pan'){pan.x=drag.px-(e.clientX-drag.x)/zoom;pan.z=drag.pz+(e.clientY-drag.y)/zoom}else{let o=objs()[drag.id];if(o){o.position=[w.x,safeNum(pos(o)[1]),w.z];select(drag.id)}}draw()});['pointerup','pointercancel'].forEach(ev=>canvas.addEventListener(ev,()=>drag=null));
 $('wbSearch').addEventListener('input',renderExplorer);document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderExplorer()});document.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-inspect]').forEach(x=>x.classList.toggle('active',x===b));$('propsPane').hidden=b.dataset.inspect!=='props';$('rawPane').hidden=b.dataset.inspect!=='raw'});
-['lyGrid','lyTerrain','lyMarkers','lyVectors','wbLayer'].forEach(id=>$(id).addEventListener('change',draw));$('wbMapSelect').addEventListener('change',()=>{baseMapImage=null;loadBaseMap();const f=activeFile();if(f&&(!objs().length)){let world=liveWorldSize(currentMapName()),r=canvas.getBoundingClientRect();pan={x:world/2,z:world/2};zoom=Math.min(r.width,r.height)/world*.92;draw()}});window.addEventListener('dayz-map-assets-ready',()=>{syncMapSelector();loadBaseMap();});$('zoomIn').onclick=()=>{zoom=Math.min(10,zoom*1.3);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(.001,zoom/1.3);draw()};$('centerView').onclick=()=>{let world=liveWorldSize(currentMapName());pan={x:world/2,z:world/2};zoom=Math.min(size().w,size().h)/world*.92;draw()};$('fitView').onclick=fit;$('wbReset').onclick=()=>{pan={x:0,z:0};zoom=1;fit()};$('wbImport').onclick=()=>$('fileInput').click();$('wbTerrain').onclick=()=>$('wbXyzInput').click();$('xyzInspect').onclick=()=>{if(terrain)$('xyzInfo').textContent=terrainReport(terrain);else $('wbXyzInput').click()};$('wbExport').onclick=()=>{let f=activeFile();if(!f)return alert('Import a placement file first.');let payload=window.isDzeBinaryFormat?.(f)?window.buildDzeToJson(f):window.buildVPPJsonV2?.(f)||{Objects:objs().map(o=>({name:o.classname,pos:o.position,ypr:o.orientation,scale:o.scale||1}))};downloadText((f.source||'placements').replace(/\.[^.]+$/,'')+'_export.json',JSON.stringify(payload,null,2))};$('deleteObject').onclick=()=>{if(selected<0)return;if(!confirm('Remove selected object from the working dataset?'))return;objs().splice(selected,1);selected=-1;renderExplorer();select(-1);draw()};$('copyRaw').onclick=()=>navigator.clipboard.writeText($('rawJson').textContent);
+['lyGrid','lyTerrain','lyMarkers','lyVectors','wbLayer'].forEach(id=>$(id).addEventListener('change',draw));
+function resetMapView(){const w=liveWorldSize(currentMapName()),r=canvas.getBoundingClientRect();pan={x:w/2,z:w/2};zoom=Math.min(r.width,r.height)/w*.92;draw()}
+$('wbMapSelect').addEventListener('change',()=>{baseMapImage=null;baseMapName='';loadBaseMap();resetMapView();if(activeFile())renderExplorer()});
+window.addEventListener('dayz-map-assets-ready',()=>{syncMapSelector();loadBaseMap();resetMapView()});$('zoomIn').onclick=()=>{zoom=Math.min(10,zoom*1.3);draw()};$('zoomOut').onclick=()=>{zoom=Math.max(.001,zoom/1.3);draw()};$('centerView').onclick=()=>{let world=liveWorldSize(currentMapName());pan={x:world/2,z:world/2};zoom=Math.min(size().w,size().h)/world*.92;draw()};$('fitView').onclick=fit;$('wbReset').onclick=()=>{pan={x:0,z:0};zoom=1;fit()};$('wbImport').onclick=()=>$('fileInput').click();$('wbTerrain').onclick=()=>$('wbXyzInput').click();$('xyzInspect').onclick=()=>{if(terrain)$('xyzInfo').textContent=terrainReport(terrain);else $('wbXyzInput').click()};$('wbExport').onclick=()=>{let f=activeFile();if(!f)return alert('Import a placement file first.');let payload=window.isDzeBinaryFormat?.(f)?window.buildDzeToJson(f):window.buildVPPJsonV2?.(f)||{Objects:objs().map(o=>({name:o.classname,pos:o.position,ypr:o.orientation,scale:o.scale||1}))};downloadText((f.source||'placements').replace(/\.[^.]+$/,'')+'_export.json',JSON.stringify(payload,null,2))};$('deleteObject').onclick=()=>{if(selected<0)return;if(!confirm('Remove selected object from the working dataset?'))return;objs().splice(selected,1);selected=-1;renderExplorer();select(-1);draw()};$('copyRaw').onclick=()=>navigator.clipboard.writeText($('rawJson').textContent);
 function downloadText(name,text){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 function terrainReport(t){return `${t.encoding} · ${t.width||'?'}×${t.height||'?'} · ${t.count||t.points?.length||0} samples · ${t.source||'local file'}`}
 function parseXYZ(file,buf){let bytes=new Uint8Array(buf),text='';if(file.name.toLowerCase().endsWith('.asc')||bytes[0]===110||bytes[0]===78){text=new TextDecoder().decode(bytes);let lines=text.trim().split(/\r?\n/),meta={},idx=0;while(idx<lines.length&&/^[a-z_]+\s+/i.test(lines[idx])){let [k,...v]=lines[idx].trim().split(/\s+/);meta[k.toLowerCase()]=v.join(' ');idx++}let vals=lines.slice(idx).join(' ').trim().split(/[\s,;]+/).map(Number).filter(Number.isFinite);let w=+(meta.ncols||0),h=+(meta.nrows||0);if(!w||!h||w*h!==vals.length)throw Error('ASC header/dimensions do not match sample count.');return{encoding:'ESRI ASCII GRID',width:w,height:h,values:Float32Array.from(vals.flatMap((y,i)=>[i%w*+(meta.cellsize||1),y,Math.floor(i/w)*+(meta.cellsize||1)])),count:vals.length,source:file.name,cell:+meta.cellsize||1,meta}}
