@@ -54,7 +54,7 @@ DZE-2-VPP/
 
 ## Validation
 
-The submitted HTML was retained as the functional base and checked for JavaScript syntax with Node.js. This is a static validation only; it is not a complete regression test of every DZE/VPP binary variant, terrain source, or browser interaction.
+The submitted HTML was retained as the functional base. The repository update was checked for the expected Nasdara integration points and balanced inline style/script tags. A full browser regression test with real DZE/VPP files and live remote map assets is still pending.
 
 ## Credits and provenance
 
