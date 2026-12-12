@@ -1,130 +1,67 @@
-# DZE//VPP Workbench
+# DZE-2-VPP
 
-**DayZ Placement Inspector · Converter · Terrain Workbench**
+**Unified DayZ placement and terrain workbench** for inspecting, converting, repairing, and visualizing DZE, VPP, and JSON placement data.
 
-DZE//VPP Workbench is a browser-based toolkit for inspecting, converting, editing and visualizing DayZ Editor and VPP placement data.
+<p align="center">
+  <img src="assets/DZE-2-VPP.svg" width="256" alt="DZE-2-VPP"/>
+</p>
 
-It combines binary inspection, JSON parsing, placement editing, spatial visualization and terrain data inspection in a unified interface.
+## What it is
 
-Built for DayZ server administrators, map builders and modders who need a practical way to understand and work with placement files without switching between multiple tools.
+DZE-2-VPP is a browser-based, single-file workbench. The main application is distributed as `DZE-2-VPP.html`; it runs locally in a Chromium-based browser and does not require a build step.
 
-## Features
+## Included capabilities
 
-### File inspection
-- Import supported DZE binary files.
-- Inspect object classnames, positions, rotations, scales and metadata.
-- Browse parsed objects and filter by classname.
-- Inspect raw object data.
-- Review parser diagnostics, warnings and file structure.
+- Import and inspect DZE, VPP, and JSON placement files.
+- Explore objects, classnames, transforms, parameters, and deletions.
+- Convert DZE/VPP placement data to JSON and export VPP JSON V2.
+- Preview and apply supported DZE repair operations, with repaired `.dze` export.
+- Inspect scenes through class and object diagnostics, reports, CSV/JSON export, and a 2D scene map.
+- Load terrain sample files (`.xyz` / `.asc`) and inspect terrain data.
+- Use the live terrain/map asset workflow when network access is available.
+- Drag and drop supported placement and terrain files into the workbench.
 
-### Format conversion
-- DZE binary to JSON.
-- Compatible VPP binary to Building Set JSON V2.
-- Import supported JSON placement formats.
-- Inspect Expansion placement JSON.
-- Export parsed placement data.
+## Quick start
 
-### Placement editing
-- Select objects from the Explorer or spatial viewport.
-- Edit classnames.
-- Modify position coordinates (X, Y, Z).
-- Modify rotation (Yaw, Pitch, Roll).
-- Adjust object scale.
-- Remove objects.
-- Inspect the selected object's raw JSON data.
+1. Download or clone this repository.
+2. Open `DZE-2-VPP.html` in a modern Chromium-based browser (Chrome, Edge, Opera).
+3. Import one or more `.dze`, `.vpp`, or `.json` placement files, or drag them into the app.
+4. Use **LOAD XYZ** to inspect compatible terrain samples.
+5. Export converted or repaired data from the relevant workbench view.
 
-### Spatial viewport
-- Interactive 2D placement visualization.
-- Object markers and rotation vectors.
-- Tactical grid.
-- Map selection.
-- Pan and zoom controls.
-- Object selection and repositioning.
-- Terrain data overlay.
+No server or package installation is required for the local file workflow. Live map catalogue/terrain asset retrieval requires an internet connection.
 
-### Terrain tools
-- Load compatible XYZ / ASC terrain data.
-- Inspect terrain samples.
-- Visualize terrain information alongside placements.
-- Access remote DayZ map assets through the integrated map catalogue.
+## Repository layout
 
-## Supported formats
+```text
+DZE-2-VPP/
+├── DZE-2-VPP.html             # Standalone application
+├── assets/
+│   └── DZE-2-VPP.svg           # Application icon and favicon
+├── docs/
+│   └── SOURCE-NOTES.md        # Provenance and validation notes
+├── releases/
+│   └── DZE-2-VPP-v2.zip       # Original supplied app bundle
+├── .gitattributes
+├── LICENSE-NOTICE.md
+└── README.md
+```
 
-| Format | Support |
-|---|---|
-| DZE binary V1–V3 | Structured parser |
-| DZE binary V4+ | Sample-derived parser |
-| DZE binary V8 | Heuristic recovery mode when structured parsing fails |
-| VPP Building Set JSON V2 | Supported |
-| Custom VPP binary V3 | Supported by custom parser |
-| VPP Legacy binary V1 | Not currently decoded |
-| Expansion placement JSON | Supported |
-| General placement JSON | Supported when recognized structure is present |
-| XYZ / ASC terrain data | Terrain loading and inspection |
+## Compatibility and limitations
 
-**Compatibility notes**
+- The application is a client-side HTML tool. It does not upload source placement files to a server as part of the normal local workflow.
+- Terrain/map assets fetched from remote repositories require network access and may be subject to upstream availability or changes.
+- Parsing and repair behaviour is limited to the formats and structures implemented in the application. A successful import should not be treated as proof that every proprietary or malformed file variant is fully understood.
+- Always keep an untouched copy of source files before applying repairs or converting data.
 
-- DZE V4+ parsing uses a sample-derived layout and is not officially schema-verified.
-- DZE V8 heuristic recovery is intended for inspection and does not enable lossless binary rebuilding.
-- Custom VPP V3 is not the same format as the official VPP Legacy V1 serializer.
-- JSON exports may omit format-specific metadata that does not map to the destination schema.
-- Compatibility should be evaluated against real files from the corresponding tool versions.
+## Validation
 
-## Getting started
+The submitted HTML was retained as the functional base and checked for JavaScript syntax with Node.js. This is a static validation only; it is not a complete regression test of every DZE/VPP binary variant, terrain source, or browser interaction.
 
-1. Download `DZE_VPP_Terrain_Unified_UI_v2.html`.
-2. Open the file in a modern Chromium-based browser.
-3. Import a supported DZE, VPP or JSON placement file.
-4. Browse objects in the Explorer.
-5. Select an object to inspect or edit its properties.
-6. Use the spatial viewport to visualize placements.
-7. Load compatible terrain data when needed.
-8. Export the desired output format.
+## Credits and provenance
 
-No application installation or build process is required for the standalone HTML version.
+The application implementation is based on the user-supplied `DZE_VPP_Terrain_Unified_UI_v2.zip`. The repository identity icon is based on the user-supplied `outDir_AppIcon.svg`. Existing parser, conversion, repair, map and terrain code was preserved rather than rewritten during repository packaging.
 
-**Note:** The remote map catalogue requires an internet connection. Local file inspection and the available editing features run through the browser interface.
+## License
 
-## Interface
-
-The workbench is organized into three main areas:
-
-- **Explorer:** object browsing, search, filters and visualization layers.
-- **Spatial Viewport:** map visualization, placement markers and terrain overlays.
-- **Inspector:** object properties, editing controls and raw data.
-
-## Technical details
-
-- Standalone HTML application.
-- JavaScript-based binary and JSON parsing.
-- HTML Canvas-based spatial visualization.
-- Responsive desktop and mobile interface.
-- No backend server required for the standalone workflow.
-
-## Limitations
-
-This project is actively evolving. Not every binary format or serializer version has been independently verified.
-
-In particular:
-
-- VPP Legacy V1 binary decoding is not implemented.
-- VPP custom V3 parsing must not be confused with official VPP serialization.
-- V4+ DZE parsing is based on observed samples.
-- Heuristically recovered DZE files cannot be treated as fully parsed or safely rebuilt.
-- Terrain data availability depends on compatible source files.
-- Remote map assets depend on external hosting and network availability.
-
-Always keep backups of original placement files before editing or converting them.
-
-## Project status
-
-**Development build · UI v2**
-
-The current release focuses on consolidating placement inspection, conversion and terrain visualization into one workbench.
-
-Parser coverage, format validation and compatibility testing remain ongoing.
-
----
-
-**DZE//VPP Workbench**  
-*Inspect. Convert. Edit. Visualize.*
+See [`LICENSE-NOTICE.md`](LICENSE-NOTICE.md). No third-party licensing terms are asserted on behalf of upstream projects or contributors.
