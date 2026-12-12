@@ -12,10 +12,13 @@
 - Renamed the entry point to `DZE-2-VPP.html`.
 - Updated document title, favicon, and visible workbench identity to DZE-2-VPP.
 - Added repository documentation and retained the original archive as a release artifact.
-- No parser or conversion algorithm was intentionally rewritten as part of this packaging pass.
+- The DZE/VPP parser and conversion pipeline were preserved.
+- Restored the Nasdara map path from the existing `feature/nasdara-map-ui-refresh` implementation into the current DZE-2-VPP entry point.
+- Added Nasdara to the live map selector and world-size registry (16,384 m), using `https://maps.dzhosts.com/nasdara_4032.png` as the terrain image.
+- Added a dark neumorphic visual layer to the current DZE-2-VPP interface; this is a CSS-only presentation pass.
 
 ## Validation performed
 
 - HTML was extracted and scanned for inline script blocks.
-- JavaScript script content was checked with `node --check` where the local runtime was available.
-- This does not replace end-to-end tests using real placement archives from each supported tool/version.
+- Verified the committed HTML contains balanced style/script tags and the Nasdara selector, asset, world-size entry, and rendering branch.
+- The update has not yet had a full browser regression pass with real DZE/VPP files and live remote map assets.
