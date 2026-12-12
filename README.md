@@ -2,9 +2,7 @@
 
 **Unified DayZ placement and terrain workbench** for inspecting, converting, repairing, and visualizing DZE, VPP, and JSON placement data.
 
-<p align="center">
-  <img src="assets/DZE-2-VPP.svg" width="256" alt="DZE-2-VPP"/>
-</p>
+![DZE-2-VPP application icon](assets/DZE-2-VPP.svg)
 
 ## What it is
 
