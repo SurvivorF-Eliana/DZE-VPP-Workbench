@@ -14,7 +14,7 @@
 - Added repository documentation and retained the original archive as a release artifact.
 - The DZE/VPP parser and conversion pipeline were preserved.
 - Restored the Nasdara map path from the existing `feature/nasdara-map-ui-refresh` implementation into the current DZE-2-VPP entry point.
-- Added Nasdara to the live map selector and world-size registry (16,384 m), using `https://maps.dzhosts.com/nasdara_4032.png` as the terrain image.
+- Added Nasdara to the live map selector and world-size registry (16,384 m). The primary terrain viewport now loads the dated DZHosts 8064 px source directly: `https://maps.dzhosts.com/20261020/nasdara_8064.png`, independently of the GitHub map catalogue. The secondary live scene map uses the same source constant.
 - Added a dark neumorphic visual layer to the current DZE-2-VPP interface; this is a CSS-only presentation pass.
 
 ## Validation performed
