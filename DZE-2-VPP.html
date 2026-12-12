@@ -2150,7 +2150,7 @@ function renderRepairSummary(report){
 // ============================================================================
 const LIVE_MAP_REPO="https://api.github.com/repos/Ninjin89/dayzmapsxyz";
 const LIVE_MAP_RELEASES={png:"allmappngs",xyz:"allmaps"};
-const NASDARA_MAP_ASSET="https://maps.dzhosts.com/nasdara_4032.png";
+const NASDARA_MAP_ASSET="https://maps.dzhosts.com/20261020/nasdara_8064.png";
 const NASDARA_WORLD_SIZE=16384;
 const liveMapCache={png:null,xyz:null,selected:null,terrain:null};
 function liveMapKey(s){
@@ -2405,7 +2405,22 @@ let baseMapImage=null,baseMapName='',baseMapAsset=null,mapLoadToken=0;
 const mapAliases={chernarus:'chernarusplus',livonia:'enoch',frostline:'sakhal'};
 function currentMapName(){const chosen=$('wbMapSelect')?.value;return chosen||activeFile()?.mapName||'chernarusplus'}
 function syncMapSelector(){const sel=$('wbMapSelect'),legacy=$('liveMapSelect');if(!sel)return;const assets=liveMapCache?.png||[];const names=new Map();for(const a of assets){let n=String(a.name||'');if(!/\.png$/i.test(n))continue;let base=n.replace(/\.png$/i,'').replace(/[_\- ]?map$/i,'');if(base)names.set(liveMapKey(base),base)}const current=sel.value;sel.innerHTML='';const fallback=['chernarusplus','enoch','sakhal','nasdara','namalsk','deerisle'];for(const n of fallback)if(!names.has(liveMapKey(n)))names.set(liveMapKey(n),n);[...names.values()].sort((a,b)=>a.localeCompare(b)).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase();sel.appendChild(o)});const want=current||activeFile()?.mapName||'chernarusplus';const normalized=mapAliases[liveMapKey(want)]||liveMapKey(want);const match=[...sel.options].find(o=>liveMapKey(o.value)===normalized);if(match)sel.value=match.value;else sel.value=sel.options[0]?.value||''}
-function loadBaseMap(){const mapName=currentMapName(),token=++mapLoadToken;const assets=liveMapCache?.png||[];if(!assets.length){$('terrainReadout').textContent='MAP · WAITING FOR GITHUB';draw();return}const alias=mapAliases[liveMapKey(mapName)]||mapName;let asset=pickAsset(assets,alias,'png');if(!asset){const key=liveMapKey(alias);asset=assets.find(a=>liveMapKey(a.name).includes(key)&&/\.png$/i.test(a.name))||null}if(!asset){baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP · NO MATCH: '+mapName;draw();return}const img=new Image();img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset=asset;$('terrainReadout').textContent='MAP · '+asset.name+' · FULL COLOR';draw()};img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP LOAD ERROR · '+asset.name;draw()};img.src=asset.browser_download_url;$('terrainReadout').textContent='MAP · LOADING '+asset.name}
+function loadBaseMap(){
+  const mapName=currentMapName(),token=++mapLoadToken,isNasdara=liveMapKey(mapName)==='nasdara';
+  const assets=liveMapCache?.png||[];
+  if(!isNasdara&&!assets.length){$('terrainReadout').textContent='MAP · WAITING FOR GITHUB';draw();return}
+  const alias=mapAliases[liveMapKey(mapName)]||mapName;
+  let asset=isNasdara
+    ? {name:'nasdara_8064.png',browser_download_url:NASDARA_MAP_ASSET,source:'DZHOSTS'}
+    : pickAsset(assets,alias,'png');
+  if(!asset&&!isNasdara){const key=liveMapKey(alias);asset=assets.find(a=>liveMapKey(a.name).includes(key)&&/\.png$/i.test(a.name))||null}
+  if(!asset){baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP · NO MATCH: '+mapName;draw();return}
+  const img=new Image();
+  img.onload=()=>{if(token!==mapLoadToken)return;baseMapImage=img;baseMapName=mapName;baseMapAsset=asset;$('terrainReadout').textContent=isNasdara?'MAP · NASDARA · DZHOSTS 8064 · 16,384m WORLD':'MAP · '+asset.name+' · FULL COLOR';draw()};
+  img.onerror=()=>{if(token!==mapLoadToken)return;baseMapImage=null;baseMapAsset=null;$('terrainReadout').textContent='MAP LOAD ERROR · '+asset.name;draw()};
+  img.src=asset.browser_download_url;
+  $('terrainReadout').textContent='MAP · LOADING '+asset.name;
+}
 
 const pos=o=>Array.isArray(o.position)?o.position:[0,0,0];
 const safeNum=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
