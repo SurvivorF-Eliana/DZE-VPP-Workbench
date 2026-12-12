@@ -29,7 +29,7 @@ DZE-2-VPP is a browser-based, single-file workbench. The main application is dis
 4. Use **LOAD XYZ** to inspect compatible terrain samples.
 5. Export converted or repaired data from the relevant workbench view.
 
-No server or package installation is required for the local file workflow. Live map catalogue/terrain asset retrieval requires an internet connection. Nasdara uses `https://maps.dzhosts.com/nasdara_4032.png` as its terrain image.
+No server or package installation is required for the local file workflow. Live map catalogue/terrain asset retrieval requires an internet connection. Nasdara uses the dated DZHosts 8064 px terrain image (`https://maps.dzhosts.com/20261020/nasdara_8064.png`) and loads independently of the GitHub map catalogue.
 
 ## Repository layout
 
