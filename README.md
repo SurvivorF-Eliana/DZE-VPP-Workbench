@@ -18,7 +18,7 @@ DZE-2-VPP is a browser-based, single-file workbench. The main application is dis
 - Preview and apply supported DZE repair operations, with repaired `.dze` export.
 - Inspect scenes through class and object diagnostics, reports, CSV/JSON export, and a 2D scene map.
 - Load terrain sample files (`.xyz` / `.asc`) and inspect terrain data.
-- Use the live terrain/map asset workflow when network access is available.
+- Use the live terrain/map asset workflow when network access is available, including Nasdara (16,384 m world size).
 - Drag and drop supported placement and terrain files into the workbench.
 
 ## Quick start
@@ -29,7 +29,7 @@ DZE-2-VPP is a browser-based, single-file workbench. The main application is dis
 4. Use **LOAD XYZ** to inspect compatible terrain samples.
 5. Export converted or repaired data from the relevant workbench view.
 
-No server or package installation is required for the local file workflow. Live map catalogue/terrain asset retrieval requires an internet connection.
+No server or package installation is required for the local file workflow. Live map catalogue/terrain asset retrieval requires an internet connection. Nasdara uses `https://maps.dzhosts.com/nasdara_4032.png` as its terrain image.
 
 ## Repository layout
 
@@ -40,8 +40,6 @@ DZE-2-VPP/
 │   └── DZE-2-VPP.svg           # Application icon and favicon
 ├── docs/
 │   └── SOURCE-NOTES.md        # Provenance and validation notes
-├── releases/
-│   └── DZE-2-VPP-v2.zip       # Original supplied app bundle
 ├── .gitattributes
 ├── LICENSE-NOTICE.md
 └── README.md
